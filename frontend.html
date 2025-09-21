@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Cozy Cushion Hub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script&display=swap" rel="stylesheet">
+
+  <style>
+
+    .toast-container {
+  position: fixed;
+  top: 90px;
+  right: 30px;
+  z-index: 2000;
+}
+
+    body {
+      background-color: #fefefe;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .header {
+      background: linear-gradient(to right, #e6f0e9, #ffffff);
+      color: #2c3e50;
+      text-align: center;
+      padding: 40px 20px;
+      margin-bottom: 30px;
+      font-size: 3.2rem;
+      font-family: 'Dancing Script', cursive;
+      font-weight: 700;
+      text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      position: relative;
+    }
+
+    .product-image {
+      height: 220px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid #ccc;
+    }
+
+    .product-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      transition: 0.3s;
+      background: #f4f4f4;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .product-card .p-2 {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .btn-group .btn {
+      font-size: 0.85rem;
+    }
+
+    .btn-variant.selected {
+      background-color: #4b6e57 !important;
+      color: white !important;
+      border-color: #4b6e57 !important;
+    }
+
+   .cart-sidebar {
+  position: fixed;
+  top: 70px;
+  right: -400px; /* match negative width */
+  width: 360px;   /* previously 260px */
+  max-height: 80vh;
+  overflow-y: auto;
+  background: white;
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  z-index: 1000;
+  transition: right 0.3s ease;
+}
+.cart-sidebar.open {
+  right: 20px; /* keep this as is */
+}
+
+
+    .menu-sidebar {
+      position: fixed;
+      top: 70px;
+      left: -250px;
+      width: 230px;
+      background: white;
+      padding: 15px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      z-index: 1000;
+      transition: left 0.3s ease;
+      max-height: 80vh;
+    }
+
+    .menu-sidebar.open {
+      left: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <button class="btn btn-outline-dark position-absolute top-0 start-0 m-3" onclick="toggleMenu()">☰</button>
+    <div class="menu-sidebar shadow" id="menuSidebar">
+      <h5 class="fw-bold" style="font-family: 'Segoe UI', sans-serif;">Menu</h5>
+      <ul class="list-unstyled" style="font-family: 'Segoe UI', sans-serif; font-size: 1rem;">
+        <li><a href="#" class="text-decoration-none d-block py-1 text-dark">Home</a></li>
+        <li><a href="#productCards" class="text-decoration-none d-block py-1 text-dark">Products</a></li>
+        <li><a href="#orderHistory" class="text-decoration-none d-block py-1 text-dark">Orders</a></li>
+        <li><a href="#footer" class="text-decoration-none d-block py-1 text-dark">Contact</a></li>
+      </ul>
+    </div>
+    🛋️ The Cozy Cushion Hub
+    <div style="font-size: 1rem; color: #4b6e57; margin-top: 5px; font-family: 'Segoe UI', sans-serif;">
+      Soft. Stylish. Sensible.
+    </div>
+    <button class="btn btn-outline-dark position-absolute top-0 end-0 m-3" onclick="toggleCart()">🛒 Cart</button>
+  </div>
+
+  <div class="container">
+    <div class="row" id="productCards"></div>
+
+    <h4 class="mt-5">📜 Order History</h4>
+    <table class="table table-bordered mt-3">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Color</th>
+          <th>Quantity</th>
+          <th>Total Price</th>
+        </tr>
+      </thead>
+      <tbody id="orderHistory"></tbody>
+    </table>
+  </div>
+
+  <div class="cart-sidebar shadow">
+    <h5 class="fw-bold">🛒 Your Cart</h5>
+    <table class="table table-sm mt-2">
+   <thead>
+  <tr>
+    <th>Image</th>
+    <th>Item</th>
+    <th>Qty</th>
+    <th>₹</th>
+    <th></th>
+  </tr>
+</thead>
+
+
+      <tbody id="cartTable"></tbody>
+    </table>
+    <div class="text-end">
+      <small id="totalPrice">Total: ₹0</small><br />
+      <button class="btn btn-success btn-sm mt-2" onclick="showCheckout()">Checkout</button>
+    </div>
+  </div>
+
+  <div class="modal fade" id="checkoutModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Checkout</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <label for="customerName" class="form-label">Your Name</label>
+          <input type="text" class="form-control mb-2" id="customerName" placeholder="e.g. Dhiya" />
+          <label for="customerAddress" class="form-label">Delivery Address</label>
+          <textarea class="form-control mb-2" id="customerAddress" placeholder="Your full address"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-success" onclick="finalCheckout()">Place Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function toggleMenu() {
+      document.getElementById("menuSidebar").classList.toggle("open");
+    }
+
+    function toggleCart() {
+      document.querySelector('.cart-sidebar').classList.toggle('open');
+    }
+
+    const variantImages = {
+      "Swirl Pop": {
+        "Pink Orange": "https://i.pinimg.com/736x/e3/53/6a/e3536ae2ac1dde1c3847425d84cbdea1.jpg",
+        "Green White": "https://i.pinimg.com/736x/e3/53/6a/e3536ae2ac1dde1c3847425d84cbdea1.jpg",
+        "Orange Yellow": "https://i.pinimg.com/736x/e3/53/6a/e3536ae2ac1dde1c3847425d84cbdea1.jpg",
+        "Blue Lilac": "https://i.pinimg.com/736x/e3/53/6a/e3536ae2ac1dde1c3847425d84cbdea1.jpg"
+      },
+      "Dual Tone Delight": {
+        "Green Purple": "https://i.pinimg.com/736x/64/b5/59/64b55931ef2d1a4d21b9a2c2e9d80ac8.jpg",
+        "Orange Pink": "https://i.pinimg.com/736x/64/b5/59/64b55931ef2d1a4d21b9a2c2e9d80ac8.jpg",
+        "Pink Red": "https://i.pinimg.com/736x/ac/f9/9e/acf99e69a370515440970d2ff39120a2.jpg",
+        "Pink Sage": "https://i.pinimg.com/736x/3a/5b/31/3a5b31659496289581bda2d6d42b5805.jpg",
+        "White Black": "https://i.pinimg.com/736x/44/17/da/4417daf2d9be25906dea07a8b29d0359.jpg"
+      },
+      "Puff Puff Pass": {
+        "Green & White": "https://i.pinimg.com/736x/b0/ca/29/b0ca292e39c16d5f64134d881760c9f6.jpg",
+        "White with Multicolour": "https://i.pinimg.com/736x/28/f6/e7/28f6e7c48abe8950247f8c294a9b5432.jpg"
+      },
+      "Wake n Bake": {
+        "Coffee Brown": "https://i.pinimg.com/736x/d6/ae/3c/d6ae3ca95ebf1f5cdb27eb8275ccd876.jpg"
+      }
+    };
+
+    const products = [
+      {
+        name: "Swirl Pop",
+        image: variantImages["Swirl Pop"]["Pink Orange"],
+        price: 549,
+        stock: {
+          "Pink Orange": 10,
+          "Green White": 10,
+          "Orange Yellow": 10,
+          "Blue Lilac": 10
+        },
+        isVariant: true
+      },
+      {
+        name: "Dual Tone Delight",
+        image: variantImages["Dual Tone Delight"]["Green Purple"],
+        price: 499,
+        stock: {
+          "Green Purple": 10,
+          "Orange Pink": 10,
+          "Pink Red": 10,
+          "Pink Sage": 10,
+          "White Black": 10
+        },
+        isVariant: true
+      },
+      {
+        name: "Puff Puff Pass",
+        image: variantImages["Puff Puff Pass"]["Green & White"],
+        price: 699,
+        stock: {
+          "Green & White": 10,
+          "White with Multicolour": 10
+        },
+        isVariant: true
+      },
+      {
+        name: "Wake n Bake",
+        image: variantImages["Wake n Bake"]["Coffee Brown"],
+        price: 699,
+        stock: 10,
+        color: "Coffee Brown",
+        isVariant: false
+      }
+    ];
+
+    const cart = [];
+
+    function renderProducts() {
+      const container = document.getElementById("productCards");
+      container.innerHTML = "";
+      products.forEach((product, index) => {
+        const colorButtons = product.isVariant ? `
+          <div class="btn-group btn-group-sm w-100 mb-2" role="group">
+            ${Object.keys(product.stock).map(color => `
+              <button class="btn btn-outline-secondary btn-variant" onclick="selectVariant(${index}, '${color}', this)">${color}</button>
+            `).join('')}
+          </div>` : `<p>Color: ${product.color}</p>`;
+
+        const col = document.createElement("div");
+        col.className = "col-md-4 mb-4";
+        col.innerHTML = `
+          <div class="product-card p-2">
+            <img id="product-img-${index}" src="${product.image}" class="product-image w-100" alt="${product.name} - Default Image">
+            <div class="p-2">
+              <h5>${product.name}</h5>
+              <p>Price: ₹${product.price}</p>
+              ${colorButtons}
+              <button class="btn btn-primary w-100" onclick="addToCart(${index})">Add to Cart</button>
+              <input type="hidden" id="variant-${index}" value="">
+            </div>
+          </div>
+        `;
+        container.appendChild(col);
+      });
+    }
+
+    function selectVariant(index, color, btn) {
+      const buttons = btn.parentElement.querySelectorAll(".btn-variant");
+      buttons.forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+
+      const product = products[index];
+      const img = document.getElementById(`product-img-${index}`);
+      img.src = variantImages[product.name][color];
+      img.alt = `${product.name} - ${color}`;
+      document.getElementById(`variant-${index}`).value = color;
+    }
+
+    function addToCart(index) {
+      const product = products[index];
+      const selectedColor = product.isVariant ? document.getElementById(`variant-${index}`).value : product.color;
+
+      if (product.isVariant && !selectedColor) {
+        alert("Please select a color variant before adding to cart.");
+        return;
+      }
+
+      const availableStock = product.isVariant ? product.stock[selectedColor] : product.stock;
+      const existing = cart.find(item => item.name === product.name && item.color === selectedColor);
+
+      if (existing) {
+        if (existing.quantity < availableStock) {
+          existing.quantity++;
+          if (product.isVariant) product.stock[selectedColor]--;
+          else product.stock--;
+        } else {
+          alert("No more stock available!");
+        }
+      } else {
+        if (availableStock <= 0) {
+          alert("Out of stock!");
+          return;
+        }
+        cart.push({ name: product.name, color: selectedColor, price: product.price, quantity: 1 });
+        if (product.isVariant) product.stock[selectedColor]--;
+        else product.stock--;
+      }
+      const toastEl = document.getElementById('cartToast');
+const toast = new bootstrap.Toast(toastEl);
+toast.show();
+
+
+      renderCart();
+    }
+
+    function renderCart() {
+      const cartTable = document.getElementById("cartTable");
+      cartTable.innerHTML = "";
+      let total = 0;
+
+      cart.forEach((item, index) => {
+        total += item.price * item.quantity;
+      const productImage = variantImages[item.name][item.color] || variantImages[item.name]?.[Object.keys(variantImages[item.name] || {})[0]];
+
+cartTable.innerHTML += `
+  <tr>
+    <td><img src="${productImage}" alt="${item.name}" style="height: 65px; width: 65px; object-fit: cover; border-radius: 10px;"></td>
+    <td>${item.name} <small class="text-muted">(${item.color})</small></td>
+    <td>
+      <div class="d-flex align-items-center">
+        <button class="btn btn-sm btn-outline-secondary me-1" onclick="updateQuantity(${index}, -1)">−</button>
+        ${item.quantity}
+        <button class="btn btn-sm btn-outline-secondary ms-1" onclick="updateQuantity(${index}, 1)">+</button>
+      </div>
+    </td>
+    <td>₹${item.price * item.quantity}</td>
+    <td><button class='btn btn-sm btn-danger' onclick='removeFromCart(${index})'>x</button></td>
+  </tr>
+`;
+
+
+      });
+
+      document.getElementById("totalPrice").textContent = `Total: ₹${total}`;
+    }
+
+    function updateQuantity(index, change) {
+      const item = cart[index];
+      const product = products.find(p => p.name === item.name);
+      const stock = product.isVariant ? product.stock[item.color] : product.stock;
+
+      if (change === -1 && item.quantity === 1) return;
+      if (change === 1 && stock <= 0) {
+        alert("Not enough stock!");
+        return;
+      }
+
+      item.quantity += change;
+      if (product.isVariant) product.stock[item.color] -= change;
+      else product.stock -= change;
+
+      renderCart();
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function showCheckout() {
+      if (cart.length === 0) {
+        alert("Cart is empty!");
+        return;
+      }
+      new bootstrap.Modal(document.getElementById('checkoutModal')).show();
+    }
+
+    function finalCheckout() {
+      const name = document.getElementById("customerName").value.trim();
+      const address = document.getElementById("customerAddress").value.trim();
+
+      if (!name || !address) {
+        alert("Please fill in name and address.");
+        return;
+      }
+
+      const history = document.getElementById("orderHistory");
+      cart.forEach(item => {
+        history.innerHTML += `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.color}</td>
+            <td>${item.quantity}</td>
+            <td>₹${item.price * item.quantity}</td>
+          </tr>
+        `;
+      });
+
+      cart.length = 0;
+      renderCart();
+      bootstrap.Modal.getInstance(document.getElementById('checkoutModal')).hide();
+      alert(`🎉 Thanks ${name}, your order will be delivered to:\n${address}`);
+    }
+
+    document.addEventListener("DOMContentLoaded", renderProducts);
+
+    // Close sidebar on outside click
+    document.addEventListener('click', function (e) {
+      const cartSidebar = document.querySelector('.cart-sidebar');
+      const menuSidebar = document.getElementById('menuSidebar');
+      const isCartBtn = e.target.closest('[onclick="toggleCart()"]');
+      const isMenuBtn = e.target.closest('[onclick="toggleMenu()"]');
+
+      if (!cartSidebar.contains(e.target) && !isCartBtn && cartSidebar.classList.contains('open')) {
+        cartSidebar.classList.remove('open');
+      }
+
+      if (!menuSidebar.contains(e.target) && !isMenuBtn && menuSidebar.classList.contains('open')) {
+        menuSidebar.classList.remove('open');
+      }
+    });
+  </script>
+  <div class="toast-container">
+  <div id="cartToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">
+        ✅ Added to Cart!
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
